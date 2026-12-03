@@ -1,0 +1,29 @@
+# Flip 7 (~/flip7) unter flip7.hugobarthelmess.de.
+# Liegt auf dem OTC-Server als /opt/web-stack/nginx/templates/flip7.conf.template.
+# Zertifikat: certbot/conf/live/flip7.hugobarthelmess.de, erneuert vom certbot-Container.
+# Erst nur den Port-80-Block aktiv lassen, Zertifikat holen, dann den 443-Block ergänzen (docs/DEPLOY.md).
+server {
+    listen 80;
+    server_name flip7.hugobarthelmess.de;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://flip7.hugobarthelmess.de$request_uri; }
+}
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name flip7.hugobarthelmess.de;
+    ssl_certificate     /etc/letsencrypt/live/flip7.hugobarthelmess.de/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/flip7.hugobarthelmess.de/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    location / {
+        # Container-Namen je Anfrage auflösen (Docker-DNS): Ein Redeploy gibt dem Container eine neue IP.
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $flip7_upstream flip7;
+        proxy_pass       http://$flip7_upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

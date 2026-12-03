@@ -1,0 +1,16 @@
+# Flip 7 unter https://flip7.hugobarthelmess.de. Davor sitzt der nginx vom web-stack
+# (/opt/web-stack auf dem OTC-Server), der TLS beendet und hierher weiterreicht.
+# Deployt wird per CI (.github/workflows/ci.yml → ~/flip7/deploy.sh).
+name: flip7
+services:
+  flip7:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: flip7
+    restart: unless-stopped
+    networks: [web]
+networks:
+  web:
+    external: true
+    name: web-stack_default
